@@ -2,8 +2,8 @@
 
 > Complétez ce fichier au fil de l'atelier, puis faites un commit et un push (voir la section « Rendu » du README).
 
-**Nom / Prénom :**
-**Groupe :**
+**Nom / Prénom : COIFFIER/Jules**
+**Groupe : RS1**
 
 ---
 
@@ -17,7 +17,7 @@
 
 2. Que montre `docker ps` ? Qu'est-ce qu'un « nœud » dans k3d, concrètement ?
    > 4 conteneurs : `k3d-lab-server-0`, `k3d-lab-agent-0` et `k3d-lab-agent-1` (image `rancher/k3s:v1.35.5-k3s1`), plus `k3d-lab-serverlb` (image `k3d-proxy`), le load balancer qui fait entrer le trafic du port 8081.
-   > Dans k3d, **un nœud Kubernetes est un conteneur Docker** qui exécute k3s : chaque nœud de `kubectl get nodes` correspond à un conteneur du même nom, et leurs IP 172.18.0.x sont celles du réseau Docker. Le serverlb n'est pas un nœud.
+   > Dans k3d, un nœud Kubernetes est un conteneur Docker qui exécute k3s : chaque nœud de `kubectl get nodes` correspond à un conteneur du même nom, et leurs IP 172.18.0.x sont celles du réseau Docker. Le serverlb n'est pas un nœud.
 
 ## Exercice 2 — Premier déploiement
 
@@ -25,21 +25,23 @@
    > `kubectl create deployment` a créé 3 objets en cascade : un **Deployment** (`deployment.apps/web`), qui crée un **ReplicaSet** (`replicaset.apps/web-68d995574f`), qui crée à son tour un **Pod** (`web-68d995574f-shd27`) exécutant nginx. Le **Service** `service/web` (ClusterIP 10.43.138.88, port 80) a été créé séparément par `kubectl expose` : il donne une adresse stable pour joindre le pod. (`service/kubernetes` existe par défaut, c'est l'API du cluster.)
 
 4. Vous avez supprimé le pod `web-...` : que s'est-il passé, et pourquoi ?
-   > Le pod `web-68d995574f-shd27` est passé en `Terminating`/`Completed`, et un nouveau pod `web-68d995574f-4vxgg` a été créé immédiatement (Pending → ContainerCreating → Running en ~5 s). C'est l'**auto-réparation** de Kubernetes : le Deployment demande 1 replica, et le **ReplicaSet** surveille en permanence l'état réel. Dès qu'il voit 0 pod au lieu de 1, il en recrée un. Le nouveau pod a un **nom différent** : ce n'est pas l'ancien qui redémarre, c'est un pod neuf (les pods sont jetables et remplaçables).
+   > Le pod `shd27` a été supprimé et un nouveau pod `4vxgg` a été recréé en quelques secondes. C'est le ReplicaSet qui maintient 1 replica (auto-réparation). Le nom change car c'est un pod neuf.
 
 ## Exercice 3 — Modifier un conteneur en direct
 
 5. Après suppression du pod, votre message « Bienvenue... » a-t-il survécu ? Pourquoi ?
-      > Non, le message « Bienvenue sur mon site Web » a disparu et la page « Welcome to nginx! » est revenue. La modification avait été faite directement dans le système de fichiers du conteneur du pod `web-68d995574f-4vxgg`. Quand ce pod a été supprimé, son conteneur a disparu avec lui. Le ReplicaSet a recréé un pod neuf à partir de l'image `nginx` d'origine, qui contient la page par défaut. Les conteneurs sont **éphémères** : toute modification faite à la main avec `exec` est perdue au redémarrage. Pour une modification durable, il faut la mettre dans l'image ou dans la configuration déclarative (ConfigMap, volume).
+   > Non, le message « Bienvenue sur mon site Web » a disparu et la page « Welcome to nginx! » est revenue. La modification était dans le conteneur, qui a été supprimé avec le pod. Les conteneurs sont éphémères : il faut passer par une ConfigMap pour que ça dure.
+
 6. Pourquoi le `port-forward` a-t-il cessé de fonctionner après la suppression du pod ?
-      > Même si on écrit `port-forward svc/web`, kubectl choisit au lancement **un pod précis** derrière le Service et ouvre le tunnel directement vers ce pod (il ne passe pas par le load-balancing du Service). Quand ce pod est supprimé, la connexion est perdue (`/tmp/web.log` affiche une erreur de type « lost connection to pod ») et le tunnel ne se reconnecte pas automatiquement au nouveau pod. Il faut donc le relancer (`pkill`, `rollout status`, puis `port-forward`).
+   > Le port-forward se connecte à un pod précis, même avec `svc/web`. Quand ce pod est supprimé, le tunnel casse et ne se reconnecte pas tout seul, il faut le relancer.
 
 ## Exercice 4 — Déclaratif
 
 7. Quelle différence entre `kubectl create` et `kubectl apply` ?
-      > `create` est impératif : on donne un ordre, et si l'objet existe déjà, ça plante (`AlreadyExists`). `apply` est déclaratif : on décrit l'état voulu dans un YAML, et Kubernetes crée ou met à jour seulement ce qui a changé. On peut le relancer sans erreur.
+   > `create` est impératif : on donne un ordre, et ça plante si l'objet existe déjà. 
+   > `apply` est déclaratif : on décrit l'état voulu dans un YAML, et Kubernetes applique seulement les changements.
 8. À quoi sert le `selector` d'un Service ? Que se passe-t-il s'il ne correspond à aucun pod ?
-      > Le selector dit au Service vers quels pods envoyer le trafic (ceux avec le label `app: site`). S'il ne correspond à aucun pod, le Service n'a pas d'endpoints et le site est inaccessible.
+   > Le selector dit au Service vers quels pods envoyer le trafic (ceux avec le label `app: site`). S'il ne correspond à aucun pod, le Service n'a pas d'endpoints et le site est inaccessible.
 
 ## Exercice 5 — Scaling & mises à jour
 
@@ -68,8 +70,8 @@
 ## Bonus (facultatif)
 
 14. Bonus réalisés et remarques :
-    >
+    > Bonus A (Ingress avec Traefik sur le port 8081) et bonus B (readinessProbe + limites de ressources). Les bonus C et D n'ont pas été faits.
 
 ---
 
-**Score obtenu avec `./scripts/check.sh` :** ... / ...
+**Score obtenu avec `./scripts/check.sh` :** 18 / 18
